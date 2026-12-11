@@ -5,10 +5,12 @@ A constraint-aware monthly roster management application for multi-brand custome
 Built for the **Datastraw Technologies – Smart Roster Management System assessment**.
 
 
-**Application:** `https://smart-roster-management-system-vhbj.onrender.com/`  
-**GitHub:** `https://github.com/Vaish230/Smart-Roster-Management-System`  
-**LinkedIn:** `https://www.linkedin.com/in/vaishnavi-awate-b8b693314/`
-**Demo Video:** `https://www.loom.com/share/467d5f44b2dd4b24a82607c86459281e`
+## Project Links
+
+- **Application:** [Live Demo](https://smart-roster-management-system-vhbj.onrender.com/)
+- **GitHub Repository:** [View Source Code](https://github.com/Vaish230/Smart-Roster-Management-System)
+- **LinkedIn:** [Vaishnavi Awate](https://www.linkedin.com/in/vaishnavi-awate-b8b693314/)
+- **Demo Video:** [Watch Demo](https://www.loom.com/share/467d5f44b2dd4b24a82607c86459281e)
 ---
 
 ## Contents
