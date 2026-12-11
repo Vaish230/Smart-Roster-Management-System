@@ -50,8 +50,25 @@ export function generate(inp: EngineInput): Result {
   const off: Record<number, Record<string, boolean>> = {}, placed = new Set<string>();
   for (const e of emps) { off[e.id] = {}; for (const d of days) if ((e.offType === 'FIXED' && dow(d) === e.offDay) || inp.overrides[`${e.id}|${d}`] === 'O') off[e.id][d] = true; }
   const out = (e: number, d: string) => !!(blk[e]?.[d] || off[e][d]);
-  const peers = (e: { id: number }) => inp.assigns.filter(a => a.emp === e.id).reduce((n, a) => n + inp.assigns.filter(x => x.bp === a.bp).length, 0);
-  const weeks: Record<string, string[]> = {};
+  const peers = (e: { id: number }) => {
+    const assignedBps = [
+      ...new Set(
+        inp.assigns
+          .filter(a => a.emp === e.id)
+          .map(a => a.bp)
+      )
+    ];
+
+    return assignedBps.reduce((total, bpId) => {
+      const uniqueEmployees = new Set(
+        inp.assigns
+          .filter(a => a.bp === bpId)
+          .map(a => a.emp)
+      );
+
+      return total + uniqueEmployees.size;
+    }, 0);
+  }; const weeks: Record<string, string[]> = {};
   for (const d of days) (weeks[monday(d)] ??= []).push(d);
   // Place one flexible weekly off per full week; scarcest employees first, least coverage loss wins, preferred day breaks ties.
   const flex = emps.filter(e => e.offType === 'FLEXIBLE').sort((a, b) => peers(a) - peers(b) || a.id - b.id);
@@ -64,7 +81,11 @@ export function generate(inp: EngineInput): Result {
       for (const b of inp.bps) {
         const as = asg(b.id, d); if (!as.some(a => a.emp === e.id)) continue;
         const r = rule(b, d); if (!r.open) continue;
-        const o = as.filter(a => a.emp !== e.id && !out(a.emp, d)).length;
+        const o = new Set(
+          as
+            .filter(a => a.emp !== e.id && !out(a.emp, d))
+            .map(a => a.emp)
+        ).size;
         c += Math.max(0, r.min - o) * 10 + (o === r.min ? 0.5 : 0);
       }
       if (dow(d) === e.prefOffDay) c -= 0.3;
@@ -73,17 +94,25 @@ export function generate(inp: EngineInput): Result {
     if (best) { off[e.id][best.d] = true; placed.add(`${e.id}|${best.d}`); }
   }
   const status: Result['status'] = {};
-  for (const e of emps) { status[e.id] = {}; for (const d of days) {
-    const mine = inp.bps.filter(b => asg(b.id, d).some(a => a.emp === e.id) && rule(b, d).open).map(b => b.id);
-    const lc = blk[e.id]?.[d], ov = inp.overrides[`${e.id}|${d}`];
-    const s: Status = ov === 'W' ? 'W' : lc ? lc : off[e.id][d] ? 'O' : mine.length ? 'W' : hol.has(d) ? 'H' : 'X';
-    status[e.id][d] = { s, bps: s === 'W' ? mine : [] };
-  } }
+  for (const e of emps) {
+    status[e.id] = {}; for (const d of days) {
+      const mine = inp.bps.filter(b => asg(b.id, d).some(a => a.emp === e.id) && rule(b, d).open).map(b => b.id);
+      const lc = blk[e.id]?.[d], ov = inp.overrides[`${e.id}|${d}`];
+      const s: Status = ov === 'W' ? 'W' : lc ? lc : off[e.id][d] ? 'O' : mine.length ? 'W' : hol.has(d) ? 'H' : 'X';
+      status[e.id][d] = { s, bps: s === 'W' ? mine : [] };
+    }
+  }
   const coverage: Result['coverage'] = {}, conflicts: Conflict[] = [];
   for (const b of inp.bps) for (const d of days) {
     const r = rule(b, d);
     if (!r.open) { coverage[`${b.id}|${d}`] = { open: false, required: 0, working: 0 }; continue; }
-    const as = asg(b.id, d).map(a => a.emp), n = as.filter(x => status[x][d].s === 'W').length; // unique employees
+    const as = [...new Set(
+      asg(b.id, d).map(a => a.emp)
+    )];
+
+    const n = as.filter(
+      x => status[x][d].s === 'W'
+    ).length;
     coverage[`${b.id}|${d}`] = { open: true, required: r.min, working: n };
     if (n < r.min) {
       const why = as.filter(x => status[x][d].s !== 'W').map(x => `${name.get(x)}: ${LBL[status[x][d].s]}`).join('; ') || 'no employee assigned';
@@ -106,8 +135,29 @@ export function diff(before: Conflict[], after: Conflict[]) {
 }
 // Cover candidates are only suggested; a manager must confirm (creates a dated Assignment).
 export function suggest(r: Result, inp: EngineInput, bp: number, date: string, podOf: Map<number, number>) {
-  const pods = new Set(inp.assigns.filter(a => a.bp === bp).map(a => podOf.get(a.emp)));
-  return inp.emps.filter(e => e.active && !inp.assigns.some(a => a.emp === e.id && a.bp === bp) && ['W', 'X'].includes(r.status[e.id][date].s))
-    .map(e => ({ emp: e.id, name: e.name, free: r.status[e.id][date].s === 'X', score: (pods.has(podOf.get(e.id)) ? 0 : 10) + r.status[e.id][date].bps.length }))
-    .sort((a, b) => a.score - b.score).slice(0, 3);
+  const activeAssignments = inp.assigns.filter(a =>
+    a.bp === bp &&
+    (!a.from || a.from <= date) &&
+    (!a.to || a.to >= date) &&
+    inp.emps.some(e => e.id === a.emp && e.active)
+  );
+
+  const pods = new Set(
+    activeAssignments.map(a => podOf.get(a.emp))
+  );
+
+  return inp.emps.filter(e => {
+    const alreadyAssigned = inp.assigns.some(a =>
+      a.emp === e.id &&
+      a.bp === bp &&
+      (!a.from || a.from <= date) &&
+      (!a.to || a.to >= date)
+    );
+
+    return (
+      e.active &&
+      !alreadyAssigned &&
+      ['W', 'X'].includes(r.status[e.id][date].s)
+    );
+  })
 }
