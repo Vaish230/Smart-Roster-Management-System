@@ -4,8 +4,11 @@ A constraint-aware monthly roster management application for multi-brand custome
 
 Built for the **Datastraw Technologies – Smart Roster Management System assessment**.
 
-> **Important:** This README describes the implementation present in this repository. It does not claim shift-level scheduling, hour-capacity enforcement, authentication, or persisted daily roster entries; those are not implemented in the current codebase.
 
+**Application:** `https://smart-roster-management-system-vhbj.onrender.com/`  
+**GitHub:** `https://github.com/Vaish230/Smart-Roster-Management-System`  
+**LinkedIn:** `https://www.linkedin.com/in/vaishnavi-awate-b8b693314/`
+**Demo Video:** `https://www.loom.com/share/467d5f44b2dd4b24a82607c86459281e`
 ---
 
 ## Contents
@@ -531,29 +534,3 @@ I would add indexes for the high-volume assignment and unavailability lookups, s
 
 I would first implement shift/workload allocation with configurable working-hour limits and overlap validation. The current engine is headcount-based, so it cannot prove that an employee assigned to multiple processes has enough time to perform all responsibilities. After that, I would add authentication and roles, complete the configuration UI for weekday rules and organization entities, persist immutable published roster entries, and add API integration tests.
 
----
-
-## Deployment and submission checklist
-
-Before submitting the assessment, complete and verify the following:
-
-- [ ] Deploy the application and test the public URL in a private/incognito browser.
-- [ ] Configure production `DATABASE_URL`, `PORT`, `CORS_ORIGIN` and frontend API URL.
-- [ ] Generate and commit `backend/prisma/migrations` before running production migrations.
-- [ ] Seed realistic sample data in the deployed database.
-- [ ] Run the scheduling-engine tests and backend typecheck.
-- [ ] Verify the sole-resource unavailability scenario in the deployed application.
-- [ ] Verify a multi-employee shared-process coverage scenario.
-- [ ] Record a 3–5 minute demo showing roster generation, different brand schedules, conflict detection and a post-generation change.
-- [ ] Add the deployed application URL to the submission email.
-- [ ] Add the GitHub repository URL.
-- [ ] Add an accessible LinkedIn profile URL.
-- [ ] Include a 2–3 sentence approach note in the submission email.
-
-**Application:** `ADD_DEPLOYED_APPLICATION_URL`  
-**GitHub:** `ADD_GITHUB_REPOSITORY_URL`  
-**LinkedIn:** `ADD_LINKEDIN_PROFILE_URL`
-
-## License
-
-Add a license if you intend to distribute or reuse this project publicly.
